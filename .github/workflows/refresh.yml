@@ -1,0 +1,81 @@
+name: CineMotion daily refresh
+on:
+  schedule:
+    - cron: '0 1 * * *' # 09:00 Asia/Shanghai
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: cinemotion-pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && github.repository == 'weiwdve/cinemotion-14609-dashboard'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated query environment
+        shell: bash
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: requests==2.34.2 websocket-client==1.9.2
+      - name: Verify and unpack query bundle
+        env:
+          BUNDLE: ${{ secrets.CINEMOTION_JOB }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          printf '%s' "$BUNDLE" | base64 --decode > query.tar.gz
+          echo 'ee25cf6efef4d4df0a484be871beb6d068f09adf7c85d92f5061a930ec11be36  query.tar.gz' | sha256sum -c -
+          mkdir query
+          tar -xzf query.tar.gz -C query
+      - name: Refresh seven closed days and reconcile data
+        env:
+          TBA_USERNAME: ${{ secrets.TBA_USERNAME }}
+          TBA_PASSWORD: ${{ secrets.TBA_PASSWORD }}
+          TBA_PROJECT_ID: '14609'
+        run: |
+          set -eu
+          "$RUNNER_TEMP/venv/bin/python" "$RUNNER_TEMP/query/update.py"
+      - name: Check dashboard before publication
+        run: |
+          set -eo pipefail
+          python3 -c "from pathlib import Path; print(Path('index.html').read_text().split('<script>')[1].split('</script>')[0])" | node --check
+          mkdir public
+          cp index.html public/index.html
+      - name: Save validated snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh CineMotion through $(TZ=Asia/Shanghai date -d yesterday +%F)" -- index.html
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: public
+  deploy:
+    needs: refresh
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Publish dashboard
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

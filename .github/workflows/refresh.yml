@@ -28,12 +28,12 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: requests==2.34.2 websocket-client==1.9.2
       - name: Verify and unpack query bundle
         env:
-          BUNDLE: ${{ secrets.CINEMOTION_HOURLY_JOB }}
+          BUNDLE: ${{ secrets.CINEMOTION_SPLASH_JOB }}
         run: |
           set -eu
           cd "$RUNNER_TEMP"
           printf '%s' "$BUNDLE" | base64 --decode > query.tar.gz
-          echo '708858439cdca02e91ac5ab262683e50fac9fe0fc032c85a190e547f79295e82  query.tar.gz' | sha256sum -c -
+          echo '3b0e1d25957cf0b690d65542beb480d1132ceb8cc4b8319bb19d3c930801be73  query.tar.gz' | sha256sum -c -
           mkdir query
           tar -xzf query.tar.gz -C query
       - name: Refresh today and seven preceding days

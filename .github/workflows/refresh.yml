@@ -1,7 +1,7 @@
-name: CineMotion daily refresh
+name: CineMotion hourly refresh
 on:
   schedule:
-    - cron: '0 1 * * *' # 09:00 Asia/Shanghai
+    - cron: '0 * * * *' # Hourly. The first successful run after 09:00 Asia/Shanghai freezes yesterday.
   workflow_dispatch:
 
 permissions: {}
@@ -28,15 +28,16 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: requests==2.34.2 websocket-client==1.9.2
       - name: Verify and unpack query bundle
         env:
-          BUNDLE: ${{ secrets.CINEMOTION_JOB }}
+          BUNDLE: ${{ secrets.CINEMOTION_HOURLY_JOB }}
         run: |
           set -eu
           cd "$RUNNER_TEMP"
           printf '%s' "$BUNDLE" | base64 --decode > query.tar.gz
-          echo 'ee25cf6efef4d4df0a484be871beb6d068f09adf7c85d92f5061a930ec11be36  query.tar.gz' | sha256sum -c -
+          echo '708858439cdca02e91ac5ab262683e50fac9fe0fc032c85a190e547f79295e82  query.tar.gz' | sha256sum -c -
           mkdir query
           tar -xzf query.tar.gz -C query
-      - name: Refresh seven closed days and reconcile data
+      - name: Refresh today and seven preceding days
+        id: collect
         env:
           TBA_USERNAME: ${{ secrets.TBA_USERNAME }}
           TBA_PASSWORD: ${{ secrets.TBA_PASSWORD }}
@@ -49,8 +50,9 @@ jobs:
           set -eo pipefail
           python3 -c "from pathlib import Path; print(Path('index.html').read_text().split('<script>')[1].split('</script>')[0])" | node --check
           mkdir public
-          cp index.html public/index.html
-      - name: Save validated snapshot
+          cp index.html version.json public/
+      - name: Save 09:00 daily snapshot
+        if: steps.collect.outputs.snapshot == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

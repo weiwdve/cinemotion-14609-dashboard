@@ -33,19 +33,34 @@
 .filters .picked{display:flex;max-width:100%;gap:8px;align-items:center}
 .picked span{max-width:370px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:760px){.filters{position:relative;gap:10px;padding:10px}.filter-row{width:100%}.picker{position:static}.pick-panel{left:0;right:0;top:100%;width:100%}.filters .hint{margin-left:0}.filters button{min-height:36px}.picker summary{min-height:36px}}
+
+.mode-line,.daily-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mode-line{margin-bottom:14px}.mode-line .tabs{margin:0}.mode-line .tabs button{font-size:15px;padding:10px 20px}
+.mode-line small,.daily-head span{color:#596d80;font-size:13px}
+.daily{padding:16px 20px;background:white;border:1px solid #dde4ed;border-radius:12px}
+.daily-head{margin-bottom:12px}.daily-head h2,#period{font-size:16px}
+.daily table{font-size:14px}.daily td:nth-child(2){text-align:right}
+.daily td:nth-child(6){font-weight:650;color:#186553}
+.daily .opt{font-size:13px}.daily tr:last-child td{border:0}
+.daily td:first-child,.daily th:first-child{min-width:84px}#period{margin:20px 0 12px}
+.ok{color:#186553;background:#e7f3ee;padding:4px 8px;border-radius:4px}
+@media(max-width:560px){.mode-line .tabs{width:100%}.mode-line .tabs button{flex:1}.daily{padding:12px}.daily th,.daily td{padding:9px}}
 </style></head><body>
-<header><small>ARES / PERFORMANCE INTELLIGENCE</small><h1>CineMotion · 三位优化师投放对比</h1><div class="sub">项目 14609 · ZHX / DXH / ZHW · __START__ — __END__ · 美元 USD · 更新时间 __STAMP__（北京时间）</div></header>
+<header><small>ARES / PERFORMANCE INTELLIGENCE</small><h1>CineMotion · 三位优化师投放对比</h1><div class="sub" id="subtitle"></div></header>
 <main>
+<div class="mode-line"><div class="tabs" role="group" aria-label="数据模式"><button type="button" id="live" aria-pressed="true">实时数据</button><button type="button" id="closed" aria-pressed="false">完整日数据</button></div><small id="cadence"></small></div>
 <div class="controls">
-<label>开始日期<input id="from" type="date" min="__START__" max="__END__" value="__START__"></label>
-<label>结束日期<input id="to" type="date" min="__START__" max="__END__" value="__END__"></label>
-<label>观察截止<select id="cutoff"><option value="__END__">__END__ 完整日</option><option value="__PREV__">__PREV__ 完整日</option></select></label>
+<label>开始日期<input id="from" type="date"></label>
+<label>结束日期<input id="to" type="date"></label>
+<label>观察截止<select id="cutoff"></select></label>
 <label>渠道<select id="channel"><option value="all">GG + FB</option><option>GG</option><option>FB</option></select></label>
 <label>优化师<select id="staff"><option value="all">三位对比</option><option>ZHX</option><option>DXH</option><option>ZHW</option></select></label>
 <button id="reset">恢复近 7 日</button>
 </div>
 <div class="status" id="status" aria-live="polite"></div>
-<div class="cards" id="cards"></div>
+<section class="daily"><div class="daily-head"><h2 id="dayTitle"></h2><span id="dayNote"></span></div>
+<div class="table-wrap"><table><thead><tr><th>优化师</th><th>消耗</th><th>安装</th><th>CPI</th><th>D0 回收</th><th>D0 ROI</th><th>eCPM</th><th>IPU / 安装</th></tr></thead><tbody id="dayBody"></tbody></table></div></section>
+<h2 id="period"></h2><div class="cards" id="cards"></div>
 <section class="section"><div class="section-head"><h2>相同生命周期，比较回收与留存</h2><label>曲线样本<select id="curveSample"><option value="fixed">同批次：已到达 D3 的获客批次</option><option value="available">各阶段：所有已到达该日的批次</option></select></label></div>
 <div class="curve"><div><div class="chart-title">累计 ROI · D0–D7</div><div class="chart" id="roiChart"></div></div><div><div class="chart-title">前台留存 · D1–D7</div><div class="chart" id="retChart"></div></div></div><div class="legend" id="legend"></div><div class="status" id="curveNote"></div></section>
 <section class="section"><div class="section-head"><h2>维度明细</h2><button class="primary" id="csv">导出当前明细 CSV</button></div>
@@ -55,7 +70,7 @@
 <div id="scopeNote"></div><div class="table-wrap"><table id="table"><thead></thead><tbody></tbody></table></div><div class="foot"><span id="rowCount"></span><div><button id="prev">上一页</button> <span id="page"></span> <button id="next">下一页</button></div></div></section>
 <section class="section"><details><summary>指标口径、核对结果与数据来源</summary>
 <ul>
-<li>默认展示最近七个已结束的日历日，范围为 __START__ 至 __END__，按 TBA 事件日期归集。观察截止可提前一天，金额单位为美元。</li>
+<li>实时数据默认展示含当天的近七日，每小时重查当天及此前七天。观察截止选“历史校正”可看重算后的前七天。完整日数据取不含当天的最近七天，上午 9 点前显示预览，复核后固定。按 TBA 事件日期归集，金额为美元。IPU 采用广告展示次数除以安装数。</li>
 <li>获客批次：install 触发用户去重，且 install 日期 = 用户 #active_time 日期；不以用户表行数代替安装。优化师按项目虚拟属性 #vp@toufang/xin 的命名规则识别（ZHX/jiY、DXH/v9Z、ZHW/DyW），系列名称按同期成本的系列 ID 对齐；不把 campaign_staff 原始短码直接当作三位优化师姓名。</li>
 <li>消耗：项目 ta@cost 虚拟事件只包含 cost_adwords + cost_facebook；不叠加 *_daily、*_creative。成本 / 1,000,000。广告收入：ad_impression.ad_pre_ecpm / 1,000,000，属于展示预估收益。</li>
 <li>累计 ROI Dn = 同一获客批次 D0–Dn 预估收入 / 该批次获客日消耗。LTV = 累计收入 / 该批次安装；收入、安装、成本按同一组批次相加后求比，不对每日百分比取算术均值。未成熟阶段留空。默认阶段曲线采用截至观察截止日已到达 D3 的固定批次，D0–D3 使用完全相同的成本和用户集合；可切换各阶段可观测批次。</li>
@@ -66,14 +81,14 @@
 <li>国家：质量与留存按首个 Day0 install 的国家固定获客归属，避免跨国/代理切换污染批次；成本使用成本事件国家。原看板国家虚拟属性对每个事件实时取国家，此视图采用固定首装国家，跨国用户可能与原报表的细国别值有差异，总收入与总安装已核对一致。</li>
 <li>广告系列是用户要求的“素材”分析维度；广告组、FB 创意另行保留。Google 未归因创意不能解释为一条真实素材。广告组/创意存在成本但零安装时保留，ROI 允许为 0；没有匹配成本时 ROI 显示“—”。无消耗 + 微量用户不能作为有效投放样本。</li>
 <li>自然日收入与毛利：包括该日期所有获客批次产生的广告收入，毛利=自然日广告收入−自然日投放消耗；与“本期新户截至当前的回收缺口”分开。自然日视图只支持总览、渠道、系列和每日，其他维度不填造数。</li>
-<li>统计三位优化师的付费归因流量，排除无法识别优化师的 __UNKNOWN__ 个安装。来源为 TBA 项目 14609 的事件表和用户表。查询结果经行数和文件摘要校验。</li>
+<li>统计三位优化师的付费归因流量，<span id="unknown"></span>。来源为 TBA 项目 14609 的事件表和用户表。查询结果经行数和文件摘要校验。</li>
 </ul><div class="audit" id="audit"></div>
 <p>看板来源：<a href="https://ntba.gte666.com/#/dashboard/14609_183522" target="_blank" rel="noreferrer">ZHX</a> · <a href="https://ntba.gte666.com/#/dashboard/14609_181050" target="_blank" rel="noreferrer">DXH</a> · <a href="https://ntba.gte666.com/#/dashboard/14609_181051" target="_blank" rel="noreferrer">ZHW</a> · <a href="https://ntba.gte666.com/#/dashboard/14609_181052" target="_blank" rel="noreferrer">Day0 回收与毛利</a> · <a href="https://ntba.gte666.com/#/dashboard/14609_180849" target="_blank" rel="noreferrer">留存</a></p>
 </details></section><footer id="footer"></footer>
 </main>
 <script id="data" type="application/json">__DATA__</script>
 <script>
-const DATA=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id),opts=['ZHX','DXH','ZHW'],colors={ZHX:'#7b61bc',DXH:'#2676ce',ZHW:'#148771'};
+let views=JSON.parse(document.getElementById('data').textContent),current='live',DATA=views.live;const $=id=>document.getElementById(id),opts=['ZHX','DXH','ZHW'],colors={ZHX:'#7b61bc',DXH:'#2676ce',ZHW:'#148771'};
 const dims={overall:'总览',channel:'渠道 GG / FB',placement:'Placement',campaign:'广告系列',adgroup:'广告组',creative:'FB 创意',country:'国家',daily:'每日批次'},state={dim:'channel',page:0,rows:[],cols:[]};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const div=(a,b)=>b>0?a/b:null, num=(n,d=2)=>n==null?'—':new Intl.NumberFormat('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n),pct=n=>n==null?'—':num(n*100,2)+'%',money=n=>n==null?'—':'$'+num(n),dtadd=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
@@ -81,13 +96,13 @@ function config(){return {start:$('from').value,end:$('to').value,cut:$('cutoff'
 function selected(kind,c=config()){return DATA.rows.filter(r=>r.kind===kind&&opts.includes(r.opt)&&r.date>=c.start&&r.date<=c.end&&r.date<=c.cut&&(c.ch==='all'||r.channel===c.ch)&&(c.staff==='all'||r.opt===c.staff))}
 function aggregate(rr,group){const map=new Map();for(const r of rr){const k=group(r);if(!map.has(k))map.set(k,{name:k,opt:r.opt,channel:r.channel,raw:[]});map.get(k).raw.push(r)}return [...map.values()].map(x=>calculate(x))}
 function calculate(x){const c=config(),rr=x.raw;const total=k=>rr.reduce((s,r)=>s+(r[k]||0),0),n=rr.reduce((s,r)=>s+r.m[0][0],0),cost=rr.some(r=>r.cost!=null)?total('cost'):null,d0=rr.reduce((a,r)=>a.map((v,i)=>v+r.m[0][i]),Array(8).fill(0));const stages=Array.from({length:8},(_,d)=>{const eligible=rr.filter(r=>dtadd(r.date,d)<=c.cut);if(!eligible.length)return {cost:null,n:null,roi:null,rev:null,ltv:null,ret:null,adret:null,live:null};const cn=eligible.reduce((s,r)=>s+r.m[0][0],0),cc=eligible.some(r=>r.cost!=null)?eligible.reduce((s,r)=>s+(r.cost||0),0):null;const rev=eligible.reduce((s,r)=>s+r.m.slice(0,d+1).reduce((a,v)=>a+v[5],0),0);const m=eligible.reduce((s,r)=>s.map((v,i)=>v+(r.m[d]?.[i]||0)),Array(8).fill(0));return {cost:cc,n:cn,roi:div(rev,cc),rev,ltv:div(rev,cn),ret:div(m[1],cn),adret:div(m[3],cn),live:div(m[2],cn)}});
- const latest=rr.reduce((s,r)=>s+r.m.slice(0,Math.min(7,Math.floor((Date.parse(c.cut)-Date.parse(r.date))/86400000)+1)).reduce((a,v)=>a+v[5],0),0),cal=rr.some(r=>r.calendarRevenue!=null)?total('calendarRevenue'):null;
+ const latest=rr.reduce((s,r)=>s+r.m.slice(0,Math.min(8,Math.floor((Date.parse(c.cut)-Date.parse(r.date))/86400000)+1)).reduce((a,v)=>a+v[5],0),0),cal=rr.some(r=>r.calendarRevenue!=null)?total('calendarRevenue'):null;
  return {...x,n,cost,d0,stages,roi0:stages[0].roi,roi3:stages[3].roi,ret1:stages[1].ret,cpi:div(cost,n),ecpm:div(d0[5]*1000,d0[4]),pv:div(d0[4],n),play:div(d0[6],n),playPerPlayer:div(d0[6],d0[7]),latest,latestRoi:div(latest,cost),gap:cost==null?null:latest-cost,calendar:cal,calendarRoi:div(cal,cost),margin:cal==null||cost==null?null:cal-cost,paidImpressions:total('paidImpressions')||null,clicks:total('clicks')||null}}
 function card(o){const rr=selected('overall').filter(r=>r.opt===o);const x=calculate({raw:rr}),nz=x.cost>0;const d1=x.stages[1],d3=x.stages[3];return `<article class="card" style="--series:${colors[o]}"><div class="card-top"><div class="card-name"><span class="staff">${o}</span><span class="muted mini">${rr.length?`${[...new Set(rr.filter(r=>r.cost>0).map(r=>r.channel))].join(' + ')||'无消耗'}`:'无数据'}</span></div><div class="stats"><div><div class="stat-title">投放消耗</div><div class="stat-value">${money(x.cost)}</div><div class="stat-foot">安装 ${num(x.n,0)} · CPI ${money(nz?x.cpi:null)}</div></div><div><div class="stat-title">新户 D0 ROI</div><div class="stat-value">${pct(x.roi0)}</div><div class="stat-foot">D0 收入 ${money(x.d0[5])}</div></div><div><div class="stat-title">D1 前台留存</div><div class="stat-value">${pct(d1.ret)}</div><div class="stat-foot">可观测安装 ${num(d1.n,0)}</div></div><div><div class="stat-title">可观测批次 D3 ROI</div><div class="stat-value">${pct(d3.roi)}</div><div class="stat-foot">对应消耗 ${money(d3.cost)}</div></div></div></div><div class="card-bottom">本期新户已回收 ${money(x.latest)} · 当前回收率 ${pct(x.latestRoi)}<br>自然日广告毛利 <strong>${money(x.margin)}</strong> · 含历史批次贡献</div></article>`}
 function chart(host,series,ret=false){const w=600,h=230,p={l:46,r:18,t:18,b:30},all=series.flatMap(s=>s.values.filter(v=>v!=null)),max=Math.max(ret?.35:.6,...all)*1.15;const x=d=>p.l+d*(w-p.l-p.r)/7,y=v=>h-p.b-v/max*(h-p.t-p.b);let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${ret?'前台留存':'累计 ROI'}曲线">`;for(let i=0;i<5;i++){let v=max*i/4;svg+=`<line x1="${p.l}" x2="${w-p.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e9ef"/><text x="${p.l-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#687b8d">${Math.round(v*100)}%</text>`}for(let d=0;d<8;d++)svg+=`<text x="${x(d)}" y="${h-8}" text-anchor="middle" font-size="11" fill="#687b8d">D${d}</text>`;for(const s of series){const points=s.values.map((v,d)=>v==null?null:[x(d),y(v)]);const path=points.filter(Boolean).map((a,i)=>(i?'L':'M')+a.join(',')).join(' ');svg+=`<path d="${path}" fill="none" stroke="${colors[s.opt]}" stroke-width="2.5"/>`;points.forEach((a,d)=>{if(a)svg+=`<circle cx="${a[0]}" cy="${a[1]}" r="3.5" fill="${colors[s.opt]}"><title>${s.opt} D${d}: ${pct(s.values[d])}</title></circle>`})}svg+='</svg>';$ (host).innerHTML=all.length?svg:'<div class="empty">所选范围没有足够成熟的批次</div>'}
-function curves(){const c=config(),fixed=$('curveSample').value==='fixed',end=dtadd(c.cut,-3),rr=selected('overall').filter(r=>!fixed||r.date<=end),series=opts.filter(o=>c.staff==='all'||c.staff===o).map(o=>{const x=calculate({raw:rr.filter(r=>r.opt===o)});return {opt:o,values:x.stages.map((s,d)=>fixed&&d>3?null:s.roi),ret:x.stages.map((s,d)=>d===0||(fixed&&d>3)?null:s.ret)}});chart('roiChart',series);chart('retChart',series.map(s=>({...s,values:s.ret})),true);$('legend').innerHTML=series.map(s=>`<span><i class="dot" style="background:${colors[s.opt]}"></i>${s.opt}</span>`).join('');$('curveNote').textContent=fixed?`固定批次：${c.start} 至 ${end<c.end?end:c.end}；D0–D3 对比使用同一批次。`:'各阶段只纳入已到达 Dn 的批次；阶段之间的批次构成不同，D7 本期尚不可观测。'}
+function curves(){const c=config(),fixed=$('curveSample').value==='fixed',end=dtadd(c.cut,-3),rr=selected('overall').filter(r=>!fixed||r.date<=end),series=opts.filter(o=>c.staff==='all'||c.staff===o).map(o=>{const x=calculate({raw:rr.filter(r=>r.opt===o)});return {opt:o,values:x.stages.map((s,d)=>fixed&&d>3?null:s.roi),ret:x.stages.map((s,d)=>d===0||(fixed&&d>3)?null:s.ret)}});chart('roiChart',series);chart('retChart',series.map(s=>({...s,values:s.ret})),true);$('legend').innerHTML=series.map(s=>`<span><i class="dot" style="background:${colors[s.opt]}"></i>${s.opt}</span>`).join('');$('curveNote').textContent=fixed&&end<c.start?'当前区间尚无到达 D3 的批次。':fixed?`固定批次：${c.start} 至 ${end<c.end?end:c.end}；D0–D3 对比使用同一批次。`:'各阶段只纳入已到达 Dn 的批次；阶段之间的批次构成不同，尚未成熟的阶段留空。'}
 const col=(key,label,get,fmt=num)=>({key,label,get,fmt});
-function columns(){let base=[col('name',state.dim==='daily'?'获客日期':'分组',r=>r.name,s=>esc(s)),col('opt','优化师',r=>r.opt,s=>`<span class="opt ${esc(s)}">${esc(s)}</span>`),col('channel','渠道',r=>r.channel,s=>esc(s))];const metric=$('metric').value;const costCols=[col('cost','消耗 $',r=>r.cost,money),col('n','D0 安装',r=>r.n,n=>num(n,0))];if(metric==='acq')return [...base,...costCols,col('share','安装占比',r=>r.share,pct),col('cpi','CPI $',r=>r.cost>0?r.cpi:null,money),col('roi0','D0 ROI',r=>r.roi0,pct),col('r0','D0 收入 $',r=>r.d0[5],money),col('ltv0','D0 LTV $',r=>r.stages[0].ltv,money),col('ecpm','D0 eCPM $',r=>r.ecpm,money),col('pv','D0 广告 PV/安装',r=>r.pv),col('ratio','倍差 eCPM/CPI',r=>r.cpi>0?r.ecpm/r.cpi:null),col('play','新户人均播放上报',r=>r.play),col('playUser','播放户人均上报',r=>r.playPerPlayer),col('d1','D1 前台留存',r=>r.stages[1].ret,pct),col('rev','本期新户已回收 $',r=>r.latest,money)];
+function columns(){let base=[col('name',state.dim==='daily'?'获客日期':'分组',r=>r.name,s=>esc(s)),col('opt','优化师',r=>r.opt,s=>`<span class="opt ${esc(s)}">${esc(s)}</span>`),col('channel','渠道',r=>r.channel,s=>esc(s))];const metric=$('metric').value;const costCols=[col('cost','消耗 $',r=>r.cost,money),col('n','D0 安装',r=>r.n,n=>num(n,0))];if(metric==='acq')return [...base,...costCols,col('share','安装占比',r=>r.share,pct),col('cpi','CPI $',r=>r.cost>0?r.cpi:null,money),col('roi0','D0 ROI',r=>r.roi0,pct),col('r0','D0 收入 $',r=>r.d0[5],money),col('ltv0','D0 LTV $',r=>r.stages[0].ltv,money),col('ecpm','D0 eCPM $',r=>r.ecpm,money),col('pv','D0 IPU / 安装',r=>r.pv),col('ratio','倍差 eCPM/CPI',r=>r.cpi>0?r.ecpm/r.cpi:null),col('play','新户人均播放上报',r=>r.play),col('playUser','播放户人均上报',r=>r.playPerPlayer),col('d1','D1 前台留存',r=>r.stages[1].ret,pct),col('rev','本期新户已回收 $',r=>r.latest,money)];
 if(metric==='calendar')return [...base,...costCols,col('cal','自然日收入 $',r=>r.calendar,money),col('calroi','自然日 ROI',r=>r.calendarRoi,pct),col('margin','自然日毛利 $',r=>r.margin,money),col('latest','本期新户回收 $',r=>r.latest,money),col('gap','本期新户回收差额 $',r=>r.gap,money)];
 if(metric==='roi')return [...base,...costCols,...Array.from({length:8},(_,d)=>col('roi'+d,'D'+d+' 累计ROI',r=>r.stages[d].roi,pct)),col('roi3cost','D3 对应成本 $',r=>r.stages[3].cost,money),col('roi3n','D3 对应安装',r=>r.stages[3].n,n=>num(n,0))];
 if(metric==='revenue')return [...base,...costCols,...Array.from({length:8},(_,d)=>col('rev'+d,'D'+d+' 累计收入 $',r=>r.stages[d].rev,money)),...Array.from({length:8},(_,d)=>col('ltv'+d,'D'+d+' LTV $',r=>r.stages[d].ltv,money))];
@@ -234,10 +249,77 @@ function tableData(){const rr=detailRows(),active=fields();let grouped=aggregate
 function renderTable(){state.rows=tableData();state.cols=columns();$('csv').disabled=!state.rows.length;const maxPage=Math.max(0,Math.ceil(state.rows.length/35)-1);state.page=Math.min(state.page,maxPage);$('table').querySelector('thead').innerHTML='<tr>'+state.cols.map(c=>`<th scope="col" data-key="${c.key}">${c.label}</th>`).join('')+'</tr>';$('table').querySelector('tbody').innerHTML=state.rows.slice(state.page*35,state.page*35+35).map(r=>'<tr>'+state.cols.map(c=>`<td>${c.fmt(c.get(r))}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${state.cols.length}" class="empty">所选条件下没有数据</td></tr>`;$('rowCount').textContent=`${state.rows.length} 行 · 每页 35 行 · 点击表头可排序`;$('page').textContent=`${state.page+1} / ${maxPage+1}`;$('prev').disabled=state.page===0;$('next').disabled=state.page===maxPage;const metric=$('metric').value;let note='';if(state.dim==='placement')note='Placement 没有独立成本：消耗、CPI、倍差和 ROI 显示 —。安装占比以同优化师、同渠道的全部版位为分母（按日展开时分日计算）；质量比较请看 LTV、留存、eCPM 与广告 PV。';else if(metric==='calendar'&&!['overall','channel','campaign','daily'].includes(state.dim))note='自然日收入与毛利仅在总览、渠道、广告系列和每日提供；本页其他自然日数值留空。';else if(state.dim==='creative')note='此处保留 FB 实际创意名称，并按广告系列区分；用户要求的“素材（广告系列名称）”请切到广告系列页。';else if(state.dim==='country')note='留存与回收固定在首个 Day0 install 国家，成本按成本事件国家。请同时查看样本量，微量国家不宜直接排名。';else note='ROI、留存按同批次加总后求比。D1–D7 仅纳入已到达该阶段的批次；未成熟阶段显示 —。';$('scopeNote').innerHTML=`<div class="warn">${note}</div>`;
  $('table').querySelectorAll('th').forEach((el,i)=>el.onclick=()=>{const c=state.cols[i];state.rows.sort((a,b)=>{let av=c.get(a),bv=c.get(b);return typeof av==='string'?av.localeCompare(bv):((bv??-Infinity)-(av??-Infinity))});drawSorted()})}
 function drawSorted(){$('table').querySelector('tbody').innerHTML=state.rows.slice(state.page*35,state.page*35+35).map(r=>'<tr>'+state.cols.map(c=>`<td>${c.fmt(c.get(r))}</td>`).join('')+'</tr>').join('')}
-function render(){const c=config();if(c.start>c.end){$('status').textContent='开始日期不能晚于结束日期。';return}state.page=0;$('status').innerHTML=`统计窗口 ${esc(c.start)} — ${esc(c.end<c.cut?c.end:c.cut)} · ${c.ch==='all'?'GG + FB':c.ch} · 完整日 · 观察截至 ${esc(c.cut)} · 未成熟阶段显示 —`;$('cards').innerHTML=opts.filter(o=>c.staff==='all'||c.staff===o).map(card).join('');curves();renderFilters();renderTable()}
+function render(){const c=config();if(!c.start||!c.end||c.start>c.end||c.start>c.cut||!$('from').validity.valid||!$('to').validity.valid){$('status').textContent='请检查日期，开始日须在结束日和观察截止日之前或当天。';$('csv').disabled=true;return}state.page=0;showWindow(c);$('cards').innerHTML=opts.filter(o=>c.staff==='all'||c.staff===o).map(card).join('');curves();renderFilters();renderTable()}
 function initDims(){$('dims').innerHTML=Object.entries(dims).map(([k,v])=>`<button type="button" data-dim="${k}" aria-pressed="${state.dim===k}">${v}</button>`).join('');$('dims').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(state.dim===b.dataset.dim)return;state.dim=b.dataset.dim;$('search').value='';initDims();redrawDetails()})}
-for(const id of ['from','to','cutoff','channel','staff'])$(id).addEventListener('change',render);for(const id of ['metric','sort','grain'])$(id).addEventListener('change',()=>{state.page=0;renderTable()});$('search').addEventListener('input',redrawDetails);$('curveSample').onchange=curves;$('prev').onclick=()=>{state.page--;renderTable()};$('next').onclick=()=>{state.page++;renderTable()};$('reset').onclick=()=>{choices.clear();$('from').value='__START__';$('to').value='__END__';$('cutoff').value='__END__';$('channel').value='all';$('staff').value='all';$('search').value='';render()};
-$('csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const headers=state.cols.map(c=>c.label);const lines=[headers,...state.rows.map(r=>state.cols.map(c=>{const v=c.get(r);return typeof v==='number'?v:v??''}))].map(a=>a.map(q).join(',')).join('\r\n');const blob=new Blob(['\uFEFF'+lines],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`CineMotion_${dims[state.dim]}_${$('metric').value}_${$('from').value}_${$('to').value}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('audit').innerHTML='<div>✓ 七日数据覆盖<br>安装、成本、自然日收入已核对</div><div>✓ 独立维度对账<br>总安装、消耗、回收一致</div><div>✓ 查询完整性校验<br>全量行数 + CSV SHA-256 已验证</div>';$('footer').textContent=`查询快照：${DATA.meta.generatedAt.replace('T',' ')}（北京时间） · 可离线打开 · 比率 CSV 导出为小数 · 表内 — 表示无成本、无样本或尚未成熟`;
-initDims();render();
+for(const id of ['from','to','channel','staff'])$(id).addEventListener('change',render);for(const id of ['metric','sort','grain'])$(id).addEventListener('change',()=>{state.page=0;renderTable()});$('search').addEventListener('input',redrawDetails);$('curveSample').onchange=curves;$('prev').onclick=()=>{state.page--;renderTable()};$('next').onclick=()=>{state.page++;renderTable()};$('csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const headers=state.cols.map(c=>c.label);const lines=[headers,...state.rows.map(r=>state.cols.map(c=>{const v=c.get(r);return typeof v==='number'?v:v??''}))].map(a=>a.map(q).join(',')).join('\r\n');const blob=new Blob(['\uFEFF'+lines],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`CineMotion_${current}_${dims[state.dim]}_${$('metric').value}_${$('from').value}_${$('to').value}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('audit').innerHTML='<div>✓ 完整日数据覆盖<br>安装、成本、自然日收入已核对</div><div>✓ 多维汇总对账<br>总安装、消耗、回收一致</div><div>✓ 查询完整性校验<br>全量行数 + CSV SHA-256 已验证</div>';function beijingDay(){
+  const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  return ['year','month','day'].map(k=>parts.find(x=>x.type===k).value).join('-')
+}
+function applyMode(mode,restore){
+  current=mode;DATA=views[mode];
+  const m=DATA.meta,live=mode==='live',min=m.min||m.start;
+  $('live').setAttribute('aria-pressed',String(live));
+  $('closed').setAttribute('aria-pressed',String(!live));
+  $('cadence').textContent=live?'含当天 · 每小时更新，历史 7 日同步校正':'不含当天 · 每天北京时间 09:00 更新';
+  for(const id of ['from','to']){$(id).min=min;$(id).max=m.end}
+  $('from').value=m.start;$('to').value=m.end;
+  const prev=dtadd(m.end,-1);
+  $('cutoff').innerHTML=`<option value="${m.end}">${m.end} ${live?'未完结':'完整日'}</option><option value="${prev}">${prev} ${live?'历史校正':'完整日'}</option>`;
+  if(restore&&restore.start>=min&&restore.end<=m.end&&[m.end,prev].includes(restore.cut)){
+    $('cutoff').value=restore.cut;$('from').value=restore.start;$('to').value=restore.end
+  }
+  const stamp=m.generatedAt.replace('T',' ');
+  $('subtitle').textContent=`项目 14609 · ZHX / DXH / ZHW · 美元 USD · 更新时间 ${stamp}（北京时间）`;
+  $('footer').textContent=`查询快照 ${stamp}（北京时间） · 比率 CSV 导出为小数 · 表内 — 表示无成本、无样本或尚未成熟`;
+  render()
+}
+function showWindow(c){
+  const live=current==='live',m=DATA.meta,partial=live&&c.cut===m.end;
+  const last=c.end<c.cut?c.end:c.cut, stale=views.live.meta.end!==beijingDay();
+  let note=partial?'当日未完结，消耗和回收可能延迟入库':live?'历史校正 · 按最新入库数据重算':m.provisional?'完整日预览 · 等待 09:00 复核':'完整日 · 已排除当天事件';
+  if(stale)note+=' · 已跨日，请核对更新时间';
+  $('status').innerHTML=`统计窗口 ${esc(c.start)} — ${esc(last)} · ${c.ch==='all'?'GG + FB':c.ch} · 观察截至 ${esc(c.cut)}　<span class="${partial||stale||m.provisional?'badge':'ok'}">${esc(note)}</span>`;
+  const unk=live?Object.entries(m.unknown).filter(([dt])=>dt>=c.start&&dt<=last).reduce((s,[,n])=>s+n,0):m.unknownCount;
+  $('unknown').textContent=(live?'所选日期':'完整七日')+'全渠道合计排除 '+unk+' 个未识别安装';
+  const title=partial&&last===m.end&&!stale?'今日投放':'单日投放';
+  $('dayTitle').textContent=title+' · '+last;
+  $('dayNote').textContent=partial&&last===m.end?'截至本次查询 · 新户 D0 · 缺失成本待回传':'新户 D0 · 按选定范围最后一天';
+  const rows=selected('overall').filter(r=>r.date===last);
+  const people=opts.filter(o=>c.staff==='all'||c.staff===o);
+  $('dayBody').innerHTML=people.map(o=>{
+    const rr=rows.filter(r=>r.opt===o),x=calculate({raw:rr});
+    const cells=rr.length?[money(x.cost>0?x.cost:null),num(x.n,0),money(x.cost>0?x.cpi:null),money(x.d0[5]),pct(x.roi0),money(x.ecpm),num(x.pv)]:Array(7).fill('—');
+    return `<tr><td><span class="opt ${o}">${o}</span></td>${cells.map(v=>'<td>'+v+'</td>').join('')}</tr>`
+  }).join('');
+  $('period').textContent='区间汇总 · '+c.start+' — '+last
+}
+for(const id of ['live','closed'])$(id).onclick=()=>{if(id!==current)applyMode(id)};
+$('cutoff').onchange=()=>{
+  if(current==='live'){
+    $('from').value=dtadd($('cutoff').value,-6);$('to').value=$('cutoff').value
+  }else if($('from').value>$('cutoff').value){$('from').value=DATA.meta.start}
+  render()
+};
+$('reset').onclick=()=>{choices.clear();$('channel').value='all';$('staff').value='all';$('search').value='';applyMode(current)};
+let checking=false;
+async function checkSnapshot(){
+  if(document.hidden||checking||!/^https?:$/.test(location.protocol))return;
+  checking=true;
+  try{
+    const stamp=await fetch('./version.json',{cache:'no-store'});
+    if(!stamp.ok)return;
+    const {generatedAt}=await stamp.json();
+    if(!generatedAt||generatedAt<=views.live.meta.generatedAt)return;
+    const res=await fetch('./?v='+encodeURIComponent(generatedAt),{cache:'no-store'});
+    if(!res.ok)return;
+    const next=JSON.parse((await res.text()).split('type="application/json">')[1].split('</scr'+'ipt>')[0]);
+    if(next.live.meta.generatedAt!==generatedAt||next.live.meta.projectId!==14609||next.closed.meta.projectId!==14609)return;
+    const c=config(),keep=views.live.meta.end===next.live.meta.end;
+    views=next;applyMode(current,keep?c:null)
+  }catch{}finally{checking=false}
+}
+setInterval(checkSnapshot,300000);
+document.addEventListener('visibilitychange',checkSnapshot);
+initDims();applyMode('live');checkSnapshot();
 </script></body></html>

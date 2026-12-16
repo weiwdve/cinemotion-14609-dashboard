@@ -121,9 +121,9 @@ function columns(){let base=[col('name',state.dim==='daily'?'获客日期':'分�
  col('open'+i,name+' eCPM',r=>r.splash[i].ecpm,money),
  col('openN'+i,name+'展示',r=>r.splash[i].pv,n=>num(n,0)),
  col('openR'+i,name+'收入',r=>r.splash[i].usd,money)])];
-if(metric==='acq')return [...base,...costCols,col('share','安装占比',r=>r.share,pct),col('cpi','CPI $',r=>r.cost>0?r.cpi:null,money),col('roi0','D0 ROI',r=>r.roi0,pct),col('r0','D0 收入 $',r=>r.d0[5],money),col('ltv0','D0 LTV $',r=>r.stages[0].ltv,money),col('ecpm','D0 eCPM $',r=>r.ecpm,money),
+if(metric==='acq')return [...base,...costCols,col('share','安装占比',r=>r.share,pct),col('cpi','CPI $',r=>r.cost>0?r.cpi:null,money),col('roi0','D0 ROI',r=>r.roi0,pct),col('r0','D0 收入 $',r=>r.d0[5],money),col('ltv0','D0 LTV $',r=>r.stages[0].ltv,money),col('ecpm','D0 eCPM $',r=>r.ecpm,money),col('pv','D0 IPU / 安装',r=>r.pv),col('ratio','倍差 eCPM/CPI',r=>r.cpi>0?r.ecpm/r.cpi:null),col('play','新户人均播放上报',r=>r.play),col('playUser','播放户人均上报',r=>r.playPerPlayer),col('d1','D1 前台留存',r=>r.stages[1].ret,pct),
  ...[0,1,4,2,3].map(i=>col('open'+i,splashParts[i][0]+' eCPM $',r=>r.splash[i].ecpm,money)),
- col('pv','D0 IPU / 安装',r=>r.pv),col('ratio','倍差 eCPM/CPI',r=>r.cpi>0?r.ecpm/r.cpi:null),col('play','新户人均播放上报',r=>r.play),col('playUser','播放户人均上报',r=>r.playPerPlayer),col('d1','D1 前台留存',r=>r.stages[1].ret,pct),col('rev','本期新户已回收 $',r=>r.latest,money)];
+ col('rev','本期新户已回收 $',r=>r.latest,money)];
 if(metric==='calendar')return [...base,...costCols,col('cal','自然日收入 $',r=>r.calendar,money),col('calroi','自然日 ROI',r=>r.calendarRoi,pct),col('margin','自然日毛利 $',r=>r.margin,money),col('latest','本期新户回收 $',r=>r.latest,money),col('gap','本期新户回收差额 $',r=>r.gap,money)];
 if(metric==='roi')return [...base,...costCols,...Array.from({length:8},(_,d)=>col('roi'+d,'D'+d+' 累计ROI',r=>r.stages[d].roi,pct)),col('roi3cost','D3 对应成本 $',r=>r.stages[3].cost,money),col('roi3n','D3 对应安装',r=>r.stages[3].n,n=>num(n,0))];
 if(metric==='revenue')return [...base,...costCols,...Array.from({length:8},(_,d)=>col('rev'+d,'D'+d+' 累计收入 $',r=>r.stages[d].rev,money)),...Array.from({length:8},(_,d)=>col('ltv'+d,'D'+d+' LTV $',r=>r.stages[d].ltv,money))];
